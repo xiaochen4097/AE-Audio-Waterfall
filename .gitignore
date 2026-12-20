@@ -1,0 +1,35 @@
+# Generated audio analysis assets & proxies (never commit copyrighted audio/data)
+test_assets/
+AudioWaterfall_Assets/
+spectrogram_raw.png
+waterfall_data.json
+waterfall_meta.json
+audio_ae.wav
+
+# Media & Adobe project files
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.opus
+*.mp4
+*.mov
+*.aep
+*.prproj
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
