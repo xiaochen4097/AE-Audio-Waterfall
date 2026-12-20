@@ -3,7 +3,7 @@
 ![After Effects](https://img.shields.io/badge/After%20Effects-CC%202019--2027%2B-9999FF?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?style=flat-square)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-Required-007808?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT--NC-orange?style=flat-square)
+![License](https://img.shields.io/badge/License-MITNC--1.0-orange?style=flat-square)
 
 根据任意音频（支持 **FLAC / WAV / MP3 / M4A / AAC / OGG / MP4 / MOV** 等）在 **Adobe After Effects** 中一键生成高精度 **3D/2.5D 堆叠波峰瀑布图** 或 **2D 时频热力语谱瀑布图** 的可停靠脚本工具。
 
@@ -35,7 +35,7 @@
 | `AudioWaterfall.jsx` | 可停靠 After Effects ScriptUI 面板主脚本（v1.1.0） |
 | `audio_waterfall_analyzer.py` | 配套 Python + FFmpeg 流式 STFT 音频频谱分析引擎 |
 | `requirements.txt` | Python 依赖清单 |
-| `LICENSE` | MIT-NC 非商业开源协议 |
+| `LICENSE` | MIT + NO CLAUDE License (MITNC-1.0) |
 
 ---
 
@@ -93,6 +93,6 @@ python audio_waterfall_analyzer.py \
 
 ## 协议 (License)
 
-本项目采用 **MIT Non-Commercial License (MIT-NC)** 开源协议，详见 [LICENSE](./LICENSE)：
-- **允许**：个人、学习、科研及其他**非商业用途**的免费使用、修改与分发（需保留原作者版权及协议声明）。
-- **禁止**：未经版权人书面许可，不得用于任何商业用途（包括但不限于售卖、捆绑进付费插件/模板或用于商业化付费服务）。
+本项目采用 **MIT + NO CLAUDE License (MITNC-1.0)**（`LicenseRef-MITNC-1.0`），原文参考 [the-shop/mitnc](https://github.com/the-shop/mitnc/blob/main/LICENSE)，详见 [LICENSE](./LICENSE)：
+- **允许**：除条款第 2 条界定的排除主体外，任何人或实体均可免费使用、复制、修改、合并、发布、分发、再许可及销售本作品（需保留版权声明、许可声明及第 2 条排除条款）。
+- **排除条款 (NO CLAUDE EXCLUSION)**：不向 Anthropic, PBC 及其关联方、代表其行事的人员及旗下模型/爬虫/产品服务（如 Claude、Claude Code、ClaudeBot 等）授予任何使用、抓取、训练、评估或分发许可。
