@@ -210,12 +210,12 @@ def _build_filterbank(fft_freqs, centers):
     return fb
 
 
-def _compute_projected_stft(samples, sample_rate, n_fft, target_fps, fb_2d_T, fb_3d_T):
+def _compute_projected_stft(samples, sample_rate, n_fft, target_fps, fb_2d_T, fb_3d_T=None):
     """
     Memory-efficient streaming STFT + filterbank projection.
     Computes exact frame-centered Hann-windowed FFT magnitudes at t_i = i / target_fps
-    and projects directly onto 2D & 3D filterbanks inside each chunk, keeping peak RAM
-    low even for n_fft=32768 and sample_rate=192000 Hz!
+    and projects directly onto 2D (& optional 3D) filterbanks inside each chunk,
+    keeping peak RAM low even for n_fft=32768 and sample_rate=192000 Hz!
     """
     duration = len(samples) / float(sample_rate)
     n_frames = max(1, int(math.ceil(duration * target_fps)))
@@ -235,7 +235,7 @@ def _compute_projected_stft(samples, sample_rate, n_fft, target_fps, fb_2d_T, fb
     offsets = np.arange(n_fft, dtype=np.int64)[None, :]
 
     spec_2d = np.empty((n_frames, fb_2d_T.shape[1]), dtype=np.float32)
-    ridge_at_spec_fps = np.empty((n_frames, fb_3d_T.shape[1]), dtype=np.float32)
+    ridge_at_spec_fps = np.empty((n_frames, fb_3d_T.shape[1]), dtype=np.float32) if fb_3d_T is not None else None
 
     for start_i in range(0, n_frames, chunk_frames):
         end_i = min(n_frames, start_i + chunk_frames)
@@ -243,7 +243,8 @@ def _compute_projected_stft(samples, sample_rate, n_fft, target_fps, fb_2d_T, fb
         frames_mat = padded[idx] * window[None, :]
         spec = np.abs(np.fft.rfft(frames_mat, axis=1)).astype(np.float32) * win_norm
         spec_2d[start_i:end_i] = spec @ fb_2d_T
-        ridge_at_spec_fps[start_i:end_i] = spec @ fb_3d_T
+        if ridge_at_spec_fps is not None:
+            ridge_at_spec_fps[start_i:end_i] = spec @ fb_3d_T
 
     return spec_2d, ridge_at_spec_fps, duration
 
@@ -282,8 +283,8 @@ def _temporal_attack_release(arr, attack, release):
     return out
 
 
-def _normalize_perceptual(mapped_mag, min_db=-65.0, gamma=1.25, ref_percentile=99.7):
-    """Map linear magnitudes to perceptual [0, 1] using robust peak dB reference."""
+def _normalize_perceptual(mapped_mag, min_db=-65.0, gamma=1.25, ref_percentile=99.92):
+    """Map linear magnitudes to perceptual [0, 1] using robust peak dB reference with soft-knee headroom."""
     # Subsample cleanly for ultra-fast percentile estimation on very high-res spectrograms
     step_r = max(1, mapped_mag.shape[0] // 4096)
     step_c = max(1, mapped_mag.shape[1] // 1024)
@@ -297,7 +298,10 @@ def _normalize_perceptual(mapped_mag, min_db=-65.0, gamma=1.25, ref_percentile=9
 
     db = 20.0 * np.log10(np.maximum(mapped_mag, 1e-10) / ref)
     span = max(6.0, -float(min_db))
-    norm = np.clip((db - float(min_db)) / span, 0.0, 1.0)
+    lin = np.maximum(0.0, (db - float(min_db)) / span)
+    # Soft-knee roll-off above 0.85 prevents flat-topped plateaus on loud chorus peaks!
+    norm = np.where(lin <= 0.85, lin, 0.85 + 0.15 * np.tanh((lin - 0.85) / 0.20))
+    norm = np.clip(norm, 0.0, 1.0)
     if abs(float(gamma) - 1.0) > 1e-3:
         norm = np.power(norm, float(gamma))
     return norm.astype(np.float32)
@@ -362,6 +366,9 @@ def analyze_audio(cfg):
     release = float(cfg.get("release", 0.30))
     freq_smooth = float(cfg.get("freq_smooth", 0.85))
     create_ae_wav = bool(cfg.get("create_ae_wav", True))
+    need_vector_data = bool(cfg.get("need_vector_data", True))
+    chunk_sec = max(2.0, min(60.0, float(cfg.get("chunk_sec", 10.0))))
+    rms_fps = max(5.0, min(30.0, float(cfg.get("rms_fps", 12.0))))
     start_sec = float(cfg.get("start_sec", 0.0))
     duration_sec = float(cfg.get("duration_sec", 0.0))
     max_spec_height = int(cfg.get("max_spec_height", 28000))
@@ -390,9 +397,11 @@ def analyze_audio(cfg):
     fb_2d = _build_filterbank(fft_freqs, spec_centers)
     fb_2d_T = np.ascontiguousarray((fb_2d * tilt_gain[None, :]).T)
 
-    ridge_centers, _ = _make_freq_grid(bins, f_min, f_max_eff, freq_scale)
-    fb_3d = _build_filterbank(fft_freqs, ridge_centers)
-    fb_3d_T = np.ascontiguousarray((fb_3d * tilt_gain[None, :]).T)
+    fb_3d_T = None
+    if need_vector_data:
+        ridge_centers, _ = _make_freq_grid(bins, f_min, f_max_eff, freq_scale)
+        fb_3d = _build_filterbank(fft_freqs, ridge_centers)
+        fb_3d_T = np.ascontiguousarray((fb_3d * tilt_gain[None, :]).T)
 
     # 3. Streaming STFT + direct filterbank projection (low RAM even at n_fft=32768 & 192kHz!)
     spec_2d, ridge_at_spec_fps, duration = _compute_projected_stft(
@@ -411,32 +420,70 @@ def analyze_audio(cfg):
     spec_png_path = out_dir / "spectrogram_raw.png"
     Image.fromarray(spec_u8, mode="L").save(str(spec_png_path), format="PNG", compress_level=6)
 
-    # 5. Post-process 3D Ridge Data at requested json_fps
-    n_json_frames = max(1, int(math.ceil(duration * json_fps)))
-    dst_times = np.arange(n_json_frames, dtype=np.float64) / float(json_fps)
-    pos = np.clip(dst_times * float(spec_fps), 0.0, max(0.0, n_spec_frames - 1.000001))
-    i0 = np.floor(pos).astype(np.int64)
-    i1 = np.minimum(n_spec_frames - 1, i0 + 1)
-    frac = (pos - i0).astype(np.float32)[:, None]
-
-    ridge_at_spec_fps = _normalize_perceptual(ridge_at_spec_fps, min_db=min_db, gamma=gamma)
-    ridge_at_spec_fps = _temporal_attack_release(ridge_at_spec_fps, attack=attack, release=release)
-    if freq_smooth > 0:
-        ridge_at_spec_fps = _smooth_gaussian_1d(ridge_at_spec_fps, sigma=freq_smooth)
-
-    ridge_frames = ridge_at_spec_fps[i0] * (1.0 - frac) + ridge_at_spec_fps[i1] * frac
-    ridge_frames = np.clip(ridge_frames, 0.0, 1.0)
-
-    # Compute per-frame RMS and Peak energy (0..1) for reactive color & glow in AE
-    rms_arr = np.sqrt(np.mean(ridge_frames * ridge_frames, axis=1))
-    peak_arr = np.max(ridge_frames, axis=1)
-    rms_p99 = float(np.percentile(rms_arr, 99.0)) if rms_arr.size else 1.0
+    # 4b. Compute compact RMS keyframe curve (for native AE setValuesAtTimes baking -> 0 JSON reads!)
+    col_step = max(1, spec_width // 64)
+    rms_spec = np.sqrt(np.mean(spec_2d[:, ::col_step] ** 2, axis=1))
+    rms_p99 = float(np.percentile(rms_spec, 99.0)) if rms_spec.size else 1.0
     if rms_p99 > 1e-4:
-        rms_arr = np.clip(rms_arr / rms_p99, 0.0, 1.0)
+        rms_spec = np.clip(rms_spec / rms_p99, 0.0, 1.0)
+    n_rms_keys = max(2, int(math.ceil(duration * rms_fps)) + 1)
+    rms_times_arr = np.linspace(0.0, float(duration), n_rms_keys, dtype=np.float64)
+    rms_pos = np.clip(rms_times_arr * float(spec_fps), 0.0, max(0.0, n_spec_frames - 1.000001))
+    ri0 = np.floor(rms_pos).astype(np.int64)
+    ri1 = np.minimum(n_spec_frames - 1, ri0 + 1)
+    rfr = (rms_pos - ri0).astype(np.float32)
+    rms_vals_arr = rms_spec[ri0] * (1.0 - rfr) + rms_spec[ri1] * rfr
+    rms_times_list = [round(float(t), 3) for t in rms_times_arr]
+    rms_vals_list = [round(float(v), 3) for v in rms_vals_arr]
 
-    flat_data = _encode_10bit_row(ridge_frames.reshape(-1))
-    encoded_rms = _encode_10bit_row(rms_arr)
-    encoded_peak = _encode_10bit_row(peak_arr)
+    # 5. Optional 3D Vector Ridge Data (chunked ~25KB JSON files for ultra-fast Vector Engine!)
+    n_json_frames = 0
+    vector_chunk_paths = []
+    frames_per_chunk = 0
+    if need_vector_data and ridge_at_spec_fps is not None:
+        n_json_frames = max(1, int(math.ceil(duration * json_fps)))
+        dst_times = np.arange(n_json_frames, dtype=np.float64) / float(json_fps)
+        pos = np.clip(dst_times * float(spec_fps), 0.0, max(0.0, n_spec_frames - 1.000001))
+        i0 = np.floor(pos).astype(np.int64)
+        i1 = np.minimum(n_spec_frames - 1, i0 + 1)
+        frac = (pos - i0).astype(np.float32)[:, None]
+
+        ridge_at_spec_fps = _normalize_perceptual(ridge_at_spec_fps, min_db=min_db, gamma=gamma)
+        ridge_at_spec_fps = _temporal_attack_release(ridge_at_spec_fps, attack=attack, release=release)
+        if freq_smooth > 0:
+            ridge_at_spec_fps = _smooth_gaussian_1d(ridge_at_spec_fps, sigma=freq_smooth)
+
+        ridge_frames = ridge_at_spec_fps[i0] * (1.0 - frac) + ridge_at_spec_fps[i1] * frac
+        ridge_frames = np.clip(ridge_frames, 0.0, 1.0)
+
+        chunks_dir = out_dir / "chunks"
+        chunks_dir.mkdir(parents=True, exist_ok=True)
+        for old_f in chunks_dir.glob("aw_chunk_*.json"):
+            try:
+                old_f.unlink()
+            except Exception:
+                pass
+
+        frames_per_chunk = max(1, int(round(chunk_sec * json_fps)))
+        num_chunks = int(math.ceil(n_json_frames / float(frames_per_chunk)))
+        for c_idx in range(num_chunks):
+            f_start = c_idx * frames_per_chunk
+            f_end = min(n_json_frames, f_start + frames_per_chunk)
+            chunk_slice = ridge_frames[f_start:f_end]
+            chunk_payload = {
+                "version": 3,
+                "fps": round(float(json_fps), 4),
+                "bins": bins,
+                "startFrame": int(f_start),
+                "frames": int(f_end - f_start),
+                "encBase": ENC_BASE,
+                "encMax": ENC_MAX,
+                "data": _encode_10bit_row(chunk_slice.reshape(-1)),
+            }
+            c_path = chunks_dir / f"aw_chunk_{c_idx:03d}.json"
+            with open(c_path, "w", encoding="utf-8") as cf:
+                json.dump(chunk_payload, cf, ensure_ascii=False, separators=(",", ":"))
+            vector_chunk_paths.append(str(c_path))
 
     freq_ticks = _build_freq_ticks(f_min, f_max_eff, hz_to_norm)
 
@@ -445,60 +492,60 @@ def analyze_audio(cfg):
     wav_generated = False
     if create_ae_wav and (audio_path.suffix.lower() not in AE_NATIVE_AUDIO_EXTS or start_sec > 0 or duration_sec > 0):
         wav_out = out_dir / "audio_ae.wav"
-        _transcode_ae_wav(audio_path, wav_out, ffmpeg_exe, start_sec, duration_sec, wav_sr=min(sample_rate, 96000))
+        can_reuse = (
+            wav_out.is_file()
+            and wav_out.stat().st_size > 4096
+            and start_sec <= 0
+            and duration_sec <= 0
+            and wav_out.stat().st_mtime >= audio_path.stat().st_mtime
+        )
+        if not can_reuse:
+            try:
+                _transcode_ae_wav(audio_path, wav_out, ffmpeg_exe, start_sec, duration_sec, wav_sr=min(sample_rate, 96000))
+            except RuntimeError:
+                # If AE currently holds a read lock on audio_ae.wav, write a fresh versioned filename
+                wav_out = out_dir / f"audio_ae_{int(time.time())}.wav"
+                _transcode_ae_wav(audio_path, wav_out, ffmpeg_exe, start_sec, duration_sec, wav_sr=min(sample_rate, 96000))
         ae_audio_path = str(wav_out)
         wav_generated = True
 
-    # 7. Write waterfall_data.json (flat minimal-key schema for instant AE sourceData access)
-    data_json_path = out_dir / "waterfall_data.json"
-    payload = {
-        "version": 2,
-        "duration": round(float(duration), 4),
-        "fps": round(float(json_fps), 4),
-        "sampleRate": sample_rate,
-        "nFft": n_fft,
-        "bins": bins,
-        "frames": int(n_json_frames),
-        "encBase": ENC_BASE,
-        "encMax": ENC_MAX,
-        "rms": encoded_rms,
-        "peak": encoded_peak,
-        "data": flat_data,
-    }
-    with open(data_json_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-
-    # 8. Write tiny waterfall_meta.json (pure ASCII \uXXXX, instant parse in ExtendScript ES3)
+    # 7. Write waterfall_meta.json (pure ASCII \uXXXX, instant parse in ExtendScript ES3)
     meta_json_path = out_dir / "waterfall_meta.json"
     elapsed = round(time.perf_counter() - t0, 3)
 
     result = {
         "ok": True,
+        "version": 3,
         "elapsedSec": elapsed,
         "sourceName": audio_path.name,
         "sourcePath": str(audio_path),
         "aeAudioPath": ae_audio_path,
         "wavGenerated": wav_generated,
         "spectrogramPng": str(spec_png_path),
-        "dataJson": str(data_json_path),
         "metaJson": str(meta_json_path),
         "outputDir": str(out_dir),
-        "duration": payload["duration"],
+        "duration": round(float(duration), 4),
         "sampleRate": sample_rate,
         "nFft": n_fft,
         "freqStepHz": round(float(sample_rate) / float(n_fft), 2),
         "fps": round(float(fps), 4),
-        "jsonFps": payload["fps"],
+        "jsonFps": round(float(json_fps), 4),
         "specFps": round(float(spec_fps), 6),
         "specFpsRequested": round(float(spec_fps_req), 2),
         "specWidth": spec_width,
         "specHeight": int(n_spec_frames),
         "bins": bins,
         "frames": int(n_json_frames),
+        "hasVectorChunks": len(vector_chunk_paths) > 0,
+        "vectorChunkSec": round(float(chunk_sec), 4),
+        "vectorFramesPerChunk": int(frames_per_chunk),
+        "vectorChunks": vector_chunk_paths,
         "fMin": f_min,
         "fMax": round(float(f_max_eff), 1),
         "freqScale": freq_scale,
         "freqTicks": freq_ticks,
+        "rmsTimes": rms_times_list,
+        "rmsValues": rms_vals_list,
     }
     with open(meta_json_path, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=True, indent=2)
@@ -530,6 +577,8 @@ def main():
     parser.add_argument("--start-sec", type=float, default=0.0)
     parser.add_argument("--duration-sec", type=float, default=0.0)
     parser.add_argument("--no-wav", action="store_true")
+    parser.add_argument("--no-vector", action="store_true")
+    parser.add_argument("--chunk-sec", type=float, default=10.0)
     parser.add_argument("--ffmpeg", default=None)
     args = parser.parse_args()
 
@@ -567,6 +616,8 @@ def main():
                 "start_sec": args.start_sec,
                 "duration_sec": args.duration_sec,
                 "create_ae_wav": not args.no_wav,
+                "need_vector_data": not args.no_vector,
+                "chunk_sec": args.chunk_sec,
                 "ffmpeg_path": args.ffmpeg,
             }
 
@@ -585,7 +636,9 @@ def main():
         with open(result_path, "w", encoding="utf-8") as f:
             json.dump(res, f, ensure_ascii=True, indent=2)
 
-    print(json.dumps(res, ensure_ascii=False))
+    stdout_summary = {k: v for k, v in res.items() if k not in ("rmsTimes", "rmsValues")}
+    stdout_summary["rmsCount"] = len(res.get("rmsTimes", []))
+    print(json.dumps(stdout_summary, ensure_ascii=False))
 
 
 if __name__ == "__main__":

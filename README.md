@@ -9,8 +9,8 @@
 
 ## 核心特性
 
-- **双模式支持（可切换或一键同时生成）**
-  - **3D/2.5D 堆叠波峰瀑布图 (`AW_3D_*`)**：真矢量形状图层 + 平滑三次贝塞尔曲线 + 可选实体遮挡填充（*Joy Division* / 脉冲星山脊 / 3D 波形地形）+ 3D 摄像机控制 + 能量联动辉光。采用「单主预合成 + Time Remapping + GPU 着色」架构，大幅提升 AE 帧缓存复用率与预览速度。
+- **双模式 + 双 3D 渲染引擎支持（可切换或一键同时生成）**
+  - **3D/2.5D 堆叠波峰瀑布图 (`AW_3D_*`)**：内置 **GPU 引擎**（基于微型 `1600×4 px` 一维高度图与 GPU `Displacement Map` 实时置换，零 JSON 路径解析，支持 2K/4K 全频域分辨率，预览与渲染极快）与 **矢量贝塞尔引擎**（真矢量三次贝塞尔曲线 + 分片轻量 JSON + 烘焙 RMS 关键帧 + 整数周期帧量化缓存），双引擎均共享 `AW_Control` 实时控制与 3D 摄像机。
   - **2D 时频热力语谱瀑布图 (`AW_2D_*`)**：全时长高分辨率无损频谱贴图 + 五段科学配色映射（`CC Toner` Pentone）+ 实时频段裁切、平滑、对比度、扫描线、辉光及自适应频率标尺栏。
 - **Python + FFmpeg 高精度流式 FFT 引擎 (`audio_waterfall_analyzer.py`)**
   - **采样率与 FFT 分辨率全可调**：
@@ -32,7 +32,7 @@
 
 | 文件 | 说明 |
 | :--- | :--- |
-| `AudioWaterfall.jsx` | 可停靠 After Effects ScriptUI 面板主脚本（v1.1.0） |
+| `AudioWaterfall.jsx` | 可停靠 After Effects ScriptUI 面板主脚本（v1.2.0） |
 | `audio_waterfall_analyzer.py` | 配套 Python + FFmpeg 流式 STFT 音频频谱分析引擎 |
 | `requirements.txt` | Python 依赖清单 |
 | `LICENSE` | MIT + NO CLAUDE License (MITNC-1.0) |

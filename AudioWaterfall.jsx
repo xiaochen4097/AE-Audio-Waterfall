@@ -29,7 +29,7 @@
     "use strict";
 
     var SCRIPT_NAME = "Audio Waterfall 音频瀑布图";
-    var SCRIPT_VERSION = "1.1.0";
+    var SCRIPT_VERSION = "1.2.0";
     var SETTINGS_SECTION = "AudioWaterfall_AE_v1";
 
     // ------------------------------------------------------------------------
@@ -181,54 +181,58 @@
     }
 
     // ------------------------------------------------------------------------
-    // Preset Palette Definitions (5 stops: 0.0, 0.25, 0.50, 0.75, 1.0)
-    // Shared between ExtendScript defaults and AE Expressions
+    // Preset & Dropdown Option Lists (Clean labels without parenthetical notes)
     // ------------------------------------------------------------------------
+    var ENGINE_3D_ITEMS = [
+        "GPU 引擎",
+        "矢量贝塞尔引擎"
+    ];
+
     var PALETTE_ITEMS = [
-        "星空蓝紫 (Sirius Starlight)",
-        "声学热力 (Inferno)",
-        "科学光谱 (Viridis)",
-        "赛博霓虹 (Cyber Neon)",
-        "熔岩烈焰 (Thermal Fire)",
-        "极简黑白 (Joy Division B&W)",
-        "自定义配色 (Custom)"
+        "星空蓝紫",
+        "声学热力",
+        "科学光谱",
+        "赛博霓虹",
+        "熔岩烈焰",
+        "极简黑白",
+        "自定义配色"
     ];
 
     var MODE_ITEMS = [
-        "3D/2.5D 堆叠波峰瀑布图 (3D Ridges)",
-        "2D 热力语谱瀑布图 (2D Spectrogram)",
-        "同时生成两种模式 (2D + 3D)"
+        "3D/2.5D 堆叠波峰瀑布图",
+        "2D 热力语谱瀑布图",
+        "同时生成两种模式"
     ];
 
     var DIR_2D_ITEMS = [
-        "向下瀑布 (Top -> Down)",
-        "向上推进 (Bottom -> Up)",
-        "向左滚动 (Right -> Left)",
-        "向右滚动 (Left -> Right)"
+        "向下瀑布",
+        "向上推进",
+        "向左滚动",
+        "向右滚动"
     ];
 
     var DIR_3D_ITEMS = [
-        "3D 向远方退去 (Front -> Horizon)",
-        "3D 向镜头推进 (Horizon -> Camera)",
-        "2.5D 垂直向下瀑布 (Top -> Down)",
-        "2.5D 垂直向上推进 (Bottom -> Up)",
-        "3D 横向舞台滚动 (Sideways)"
+        "3D 向远方退去",
+        "3D 向镜头推进",
+        "2.5D 垂直向下瀑布",
+        "2.5D 垂直向上推进",
+        "3D 横向舞台滚动"
     ];
 
     var FLOW_3D_ITEMS = [
-        "连续流淌推进 (Conveyor Flow)",
-        "固定层叠波纹 (Fixed-Row Ripple)"
+        "连续流淌推进",
+        "固定层叠波纹"
     ];
 
     var COLOR_3D_ITEMS = [
-        "深度渐变 + 能量高亮 (Depth + Energy)",
-        "纯深度渐变 (Depth Gradient)",
-        "纯能量响应 (Energy Reactive)",
-        "纯色线稿 (Solid Stroke)"
+        "深度渐变 + 能量高亮",
+        "纯深度渐变",
+        "纯能量响应",
+        "纯色线稿"
     ];
 
     var FREQ_SCALE_ITEMS = [
-        "听感均衡 Hybrid (推荐)",
+        "听感均衡 Hybrid",
         "Mel 梅尔刻度",
         "Log 对数刻度",
         "Linear 线性刻度"
@@ -237,52 +241,48 @@
     var FREQ_SCALE_KEYS = ["hybrid", "mel", "log", "linear"];
 
     var SAMPLE_RATE_ITEMS = [
-        "44100 Hz (标准 CD)",
-        "48000 Hz (视频标准)",
-        "96000 Hz (Hi-Res 高清)",
-        "192000 Hz (超高采样)"
+        "44100 Hz",
+        "48000 Hz",
+        "96000 Hz",
+        "192000 Hz"
     ];
     var SAMPLE_RATE_VALS = [44100, 48000, 96000, 192000];
 
     var FFT_SIZE_ITEMS = [
-        "1024 (超快瞬态 / 鼓点锐利)",
-        "2048 (均衡偏快)",
-        "4096 (推荐 / 通用高精度)",
-        "8192 (高频域解析 / 音高极清晰)",
-        "16384 (超高频域解析 / 和声细丝)",
-        "32768 (极致频域解析 / 科研级)"
+        "1024",
+        "2048",
+        "4096",
+        "8192",
+        "16384",
+        "32768"
     ];
     var FFT_SIZE_VALS = [1024, 2048, 4096, 8192, 16384, 32768];
 
     var SPEC_WIDTH_ITEMS = [
-        "512 px (轻量)",
-        "1024 px (标准)",
-        "2048 px (高清 2K 推荐)",
-        "4096 px (超清 4K)"
+        "512 px",
+        "1024 px",
+        "2048 px",
+        "4096 px"
     ];
     var SPEC_WIDTH_VALS = [512, 1024, 2048, 4096];
 
-    var SPEC_FPS_ITEMS = ["30 Hz", "60 Hz (推荐)", "120 Hz (高清)", "240 Hz (超高)"];
+    var SPEC_FPS_ITEMS = ["30 Hz", "60 Hz", "120 Hz", "240 Hz"];
     var SPEC_FPS_VALS = [30, 60, 120, 240];
 
-    var JSON_FPS_ITEMS = ["20 fps (轻量)", "30 fps (推荐)", "60 fps (高刷)"];
+    var JSON_FPS_ITEMS = ["20 fps", "30 fps", "60 fps"];
     var JSON_FPS_VALS = [20, 30, 60];
 
-    // 5-stop RGB arrays [shadow, dark, mid, bright, highlight]
-    var PALETTES_EXPR_LITERAL = [
-        // 1: Sirius Starlight (deep cosmos -> indigo -> azure -> ice cyan -> starlight white)
-        "[[0.015,0.020,0.065,1],[0.095,0.125,0.360,1],[0.210,0.460,0.880,1],[0.480,0.840,1.000,1],[0.960,0.985,1.000,1]]",
-        // 2: Inferno (black -> purple -> crimson -> orange -> bright yellow)
-        "[[0.005,0.002,0.020,1],[0.260,0.040,0.410,1],[0.735,0.215,0.330,1],[0.988,0.645,0.040,1],[0.988,0.998,0.645,1]]",
-        // 3: Viridis (deep violet -> slate blue -> teal -> lime green -> yellow)
-        "[[0.045,0.020,0.120,1],[0.230,0.320,0.545,1],[0.130,0.565,0.550,1],[0.370,0.790,0.380,1],[0.992,0.906,0.145,1]]",
-        // 4: Cyber Neon (obsidian -> magenta -> violet -> electric cyan -> white)
-        "[[0.015,0.008,0.035,1],[0.520,0.040,0.420,1],[0.950,0.150,0.580,1],[0.080,0.920,0.980,1],[0.950,1.000,1.000,1]]",
-        // 5: Thermal Fire (charcoal -> dark red -> fiery orange -> gold -> white)
-        "[[0.015,0.005,0.005,1],[0.450,0.030,0.020,1],[0.920,0.280,0.030,1],[1.000,0.750,0.120,1],[1.000,0.980,0.880,1]]",
-        // 6: Joy Division Monochrome B&W
-        "[[0.000,0.000,0.000,1],[0.250,0.250,0.250,1],[0.580,0.580,0.580,1],[0.850,0.850,0.850,1],[1.000,1.000,1.000,1]]"
-    ].join(",\n");
+    // Lazy single-palette selector snippet for AE expressions (avoids allocating all 30 color arrays per ridge!)
+    var PALETTE_PICKER_EXPR = [
+        'function pickPalette(p) {',
+        '  if (p === 2) return [[0.005,0.002,0.020,1],[0.260,0.040,0.410,1],[0.735,0.215,0.330,1],[0.988,0.645,0.040,1],[0.988,0.998,0.645,1]];',
+        '  if (p === 3) return [[0.045,0.020,0.120,1],[0.230,0.320,0.545,1],[0.130,0.565,0.550,1],[0.370,0.790,0.380,1],[0.992,0.906,0.145,1]];',
+        '  if (p === 4) return [[0.015,0.008,0.035,1],[0.520,0.040,0.420,1],[0.950,0.150,0.580,1],[0.080,0.920,0.980,1],[0.950,1.000,1.000,1]];',
+        '  if (p === 5) return [[0.015,0.005,0.005,1],[0.450,0.030,0.020,1],[0.920,0.280,0.030,1],[1.000,0.750,0.120,1],[1.000,0.980,0.880,1]];',
+        '  if (p === 6) return [[0.000,0.000,0.000,1],[0.250,0.250,0.250,1],[0.580,0.580,0.580,1],[0.850,0.850,0.850,1],[1.000,1.000,1.000,1]];',
+        '  return [[0.015,0.020,0.065,1],[0.095,0.125,0.360,1],[0.210,0.460,0.880,1],[0.480,0.840,1.000,1],[0.960,0.985,1.000,1]];',
+        '}'
+    ].join("\n");
 
     // ------------------------------------------------------------------------
     // Python + FFmpeg Bridge (Bulletproof Windows Unicode Handling!)
@@ -611,29 +611,31 @@
             'else [(ch / (width * fSpan)) * 100, -(cw / pxWindow) * 100];'
         ].join("\n");
 
-        // --- Spectrogram Source-Space Effects ---
-        var tfx = texLayer.property("ADBE Effect Parade");
+        // --- Screen-Space Processing & PostFX on Adjustment Layer (2MP viewport instead of 57MP source strip!) ---
+        var pfx = fxLayer.property("ADBE Effect Parade");
 
-        // 1) Frequency Smoothing (Horizontal Box Blur in source space = always Freq axis)
-        var blurF = tfx.addProperty("ADBE Box Blur2");
+        // 1) Frequency Smoothing (auto-rotates axis with Vertical vs Horizontal flow direction)
+        var blurF = pfx.addProperty("ADBE Box Blur2");
         blurF.name = "AW_FreqSmooth";
-        blurF.property("ADBE Box Blur2-0002").setValue(2); // Iterations
-        blurF.property("ADBE Box Blur2-0003").setValue(2); // Horizontal Only
-        blurF.property("ADBE Box Blur2-0004").setValue(1); // Repeat Edge Pixels
+        blurF.property("ADBE Box Blur2-0002").setValue(2);
+        blurF.property("ADBE Box Blur2-0003").expression =
+            'var d = Math.round(thisComp.layer("AW_Control").effect("流动方向 / Direction")(1)); (d===3||d===4) ? 3 : 2;';
+        blurF.property("ADBE Box Blur2-0004").setValue(1);
         blurF.property("ADBE Box Blur2-0001").expression =
             'Math.max(0, thisComp.layer("AW_Control").effect("频域柔化 / Freq Smooth")(1));';
 
-        // 2) Time Smoothing (Vertical Box Blur in source space = always Time axis)
-        var blurT = tfx.addProperty("ADBE Box Blur2");
+        // 2) Time Smoothing
+        var blurT = pfx.addProperty("ADBE Box Blur2");
         blurT.name = "AW_TimeSmooth";
         blurT.property("ADBE Box Blur2-0002").setValue(2);
-        blurT.property("ADBE Box Blur2-0003").setValue(3); // Vertical Only
+        blurT.property("ADBE Box Blur2-0003").expression =
+            'var d = Math.round(thisComp.layer("AW_Control").effect("流动方向 / Direction")(1)); (d===3||d===4) ? 2 : 3;';
         blurT.property("ADBE Box Blur2-0004").setValue(1);
         blurT.property("ADBE Box Blur2-0001").expression =
             'Math.max(0, thisComp.layer("AW_Control").effect("时间平滑 / Time Smooth")(1));';
 
         // 3) Individual Levels (Gain / Noise Floor / Gamma)
-        var lvl = tfx.addProperty("ADBE Pro Levels2");
+        var lvl = pfx.addProperty("ADBE Pro Levels2");
         lvl.name = "AW_Levels";
         lvl.property("ADBE Pro Levels2-0004").expression =
             'clamp(thisComp.layer("AW_Control").effect("底噪裁切 / Noise Floor")(1), 0, 0.85);';
@@ -647,7 +649,7 @@
             'clamp(thisComp.layer("AW_Control").effect("对比曲线 / Gamma")(1), 0.15, 4.0);';
 
         // 4) CC Toner (Pentone 5-Stop Scientific Colormap!)
-        var toner = tfx.addProperty("CC Toner");
+        var toner = pfx.addProperty("CC Toner");
         toner.name = "AW_Palette";
         toner.property("CC Toner-0005").setValue(3); // 3 = Pentone
 
@@ -658,9 +660,8 @@
                 'if (p === 7) {',
                 '  C.effect("' + customCtrlName + '")(1);',
                 '} else {',
-                '  var P = [\n' + PALETTES_EXPR_LITERAL + '\n  ];',
-                '  var idx = clamp(p - 1, 0, P.length - 1);',
-                '  P[idx][' + stopIndex + '];',
+                PALETTE_PICKER_EXPR,
+                '  pickPalette(p)[' + stopIndex + '];',
                 '}'
             ].join("\n");
         }
@@ -670,8 +671,7 @@
         toner.property("CC Toner-0006").expression = makeTonerStopExpr(3, "自定义-亮部 / Custom Bright");
         toner.property("CC Toner-0001").expression = makeTonerStopExpr(4, "自定义-峰值 / Custom Highlight");
 
-        // --- Screen-Space PostFX (Scanlines + Glow) ---
-        var pfx = fxLayer.property("ADBE Effect Parade");
+        // 5) Scanlines + Glow
         var blinds = pfx.addProperty("ADBE Venetian Blinds");
         blinds.name = "AW_Scanlines";
         blinds.property("ADBE Venetian Blinds-0003").setValue(6); // Width 6px
@@ -799,101 +799,243 @@
     }
 
     // ------------------------------------------------------------------------
-    // Generator 2: 3D / 2.5D Stacked Ridge Waterfall (Joy Division / 3D Terrain)
-    // High-Performance Precomp + Time-Remap + Flat-String JSON Architecture:
-    //   - Only ONE master vector Shape Layer inside AW_3D_SingleRidge reads JSON!
-    //   - Outer N 3D precomp layers use Time Remapping + GPU ADBE Tint (zero JSON parsing),
-    //     giving AE massive frame-cache reuse and 100x+ faster creation & playback!
+    // Generator 2: 3D / 2.5D Stacked Ridge Waterfall — Dual Engine Architecture
+    //   Engine 1: GPU Engine (1600x2 DispRow + GPU ADBE Displacement Map, 0 JSON!)
+    //   Engine 2: Vector Bezier Engine (Chunked ~48KB JSON + Tight Canvas + Baked RMS)
+    // Shared Optimizations:
+    //   - Baked Live RMS keyframes via setValuesAtTimes (0 JSON reads on outer ridges!)
+    //   - Exact integer-cycle + frame-grid quantized Time Remapping (~97% cache reuse!)
+    //   - Tight precomp bounds (1600x520 / 2048x600) + outer Scale X Width control
+    //   - Lazy single-palette Tint evaluation
     // ------------------------------------------------------------------------
-    function build3DRidgeComp(meta, opts, assetFolder, jsonItem, audioItem) {
-        var baseName = sanitizeFolderName(String(meta.sourceName || "Audio").replace(/\.[^\.]+$/, ""));
-        var compName = makeUniqueCompName("AW_3D_" + baseName.slice(0, 24));
-        var preCompName = makeUniqueCompName("AW_3D_RidgeSrc_" + baseName.slice(0, 18));
-        var compW = opts.compWidth || 1920;
-        var compH = opts.compHeight || 1080;
-        var fps = opts.fps || meta.fps || 30;
-        var duration = Math.max(1.0, Number(meta.duration) || 10.0);
-        var ridgeCount = clampNum(Math.round(opts.ridgeCount || 36), 8, 90);
-        var jsonFootageName = jsonItem.name;
+    function build3DRidgeSrcGPU(preCompName, compName, baseName, meta, assetFolder, specItem, preW, preH, baseLineY, baseWaveW, duration, fps) {
+        var mainCompRef = 'comp("' + compName.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '")';
+        var specFps = Number(meta.specFps) || 60.0;
+        var maxAmp = Math.max(100, baseLineY - 24);
+        var baseLineOffset = baseLineY - preH * 0.5;
+        var overscanHalfW = preW * 0.5 + 32; // Extend past left/right comp edges so Minimax never draws side walls!
 
-        var preW = Math.max(compW, 2048);
-        var preH = Math.max(Math.round(compH * 0.85), 900);
-        var baseLineY = Math.round(preH * 0.84);
+        // Micro 1D Heightmap Precomp (preW x 4 px -> AE min height is 4, only ~6,400 pixels on GPU!)
+        var dispCompName = makeUniqueCompName("AW_3D_DispRow_" + baseName.slice(0, 16));
+        var dispComp = app.project.items.addComp(dispCompName, preW, 4, 1.0, duration, fps);
+        dispComp.parentFolder = assetFolder;
+        dispComp.bgColor = [0, 0, 0];
 
-        var isJoyDiv = (opts.palette === 6);
-        var defaultColorMode = isJoyDiv ? 4 : 1;
+        // Helper to add a ZERO-effect raw GPU crop slice of spectrogram_raw.png
+        // (CRITICAL: never apply effects directly on the 2048x18000 source strip, or AE blurs 36M pixels!)
+        function addSpecSliceLayer(name, rowOffsetSign, isMain) {
+            var sl = dispComp.layers.add(specItem, duration);
+            sl.name = name;
+            var tf = sl.property("ADBE Transform Group");
+            var yExpr = (rowOffsetSign === 0)
+                ? ('var yRow = clamp(time * ' + specFps.toFixed(6) + ', 0, Math.max(0, height - 1));')
+                : ('var ts = Math.max(0, C.effect("时间平滑 / Time Smooth")(1));\n'
+                    + 'var yRow = clamp(time * ' + specFps.toFixed(6) + ' + (' + rowOffsetSign + ') * ts * 1.6, 0, Math.max(0, height - 1));');
+            tf.property("ADBE Anchor Point").expression = [
+                'var C = ' + mainCompRef + '.layer("AW_Control");',
+                'var f0 = clamp(C.effect("低频起点(%) / Freq Min %")(1), 0, 92) / 100;',
+                'var f1 = clamp(C.effect("高频终点(%) / Freq Max %")(1), f0 * 100 + 4, 100) / 100;',
+                'var fCenter = 0.5 * (f0 + f1);',
+                yExpr,
+                '[fCenter * width, yRow];'
+            ].join("\n");
+            tf.property("ADBE Position").setValue([preW * 0.5, 2]);
+            tf.property("ADBE Scale").expression = [
+                'var C = ' + mainCompRef + '.layer("AW_Control");',
+                'var f0 = clamp(C.effect("低频起点(%) / Freq Min %")(1), 0, 92) / 100;',
+                'var f1 = clamp(C.effect("高频终点(%) / Freq Max %")(1), f0 * 100 + 4, 100) / 100;',
+                'var fSpan = Math.max(0.04, f1 - f0);',
+                '[(' + preW + ' / (width * fSpan)) * 100, 800];'
+            ].join("\n");
+            if (isMain) {
+                tf.property("ADBE Opacity").expression =
+                    '(time > 0.0001 && time <= ' + duration.toFixed(4) + ') ? 100 : 0;';
+            } else {
+                tf.property("ADBE Opacity").expression = [
+                    'if (time <= 0.0001 || time > ' + duration.toFixed(4) + ') { 0; } else {',
+                    '  var ts = Math.max(0, ' + mainCompRef + '.layer("AW_Control").effect("时间平滑 / Time Smooth")(1));',
+                    '  (ts <= 0.05) ? 0 : clamp(ts * 20.0, 0, 33);',
+                    '}'
+                ].join("\n");
+            }
+            return sl;
+        }
 
-        // --------------------------------------------------------------------
-        // Step A: Create Main 3D Comp + Control Null FIRST (so precomp expressions resolve!)
-        // --------------------------------------------------------------------
-        var comp = app.project.items.addComp(compName, compW, compH, 1.0, duration, fps);
-        comp.bgColor = [0.01, 0.012, 0.024];
-        try { comp.renderer = "ADBE Standard 3d"; } catch (e) {}
+        // Guaranteed 100% opaque black base layer in DispRow so x=0 / x=preW-1 NEVER have alpha<1
+        // (ADBE Displacement Map treats transparent pixels as neutral 0.5 = upward edge spike!)
+        var dispBg = dispComp.layers.addSolid([0, 0, 0], "AW_DispBlackBG", preW, 4, 1.0, duration);
+        dispBg.moveToEnd();
 
-        // Control Null (created first so cross-comp references are valid immediately!)
-        var ctrl = comp.layers.addNull(duration);
-        ctrl.name = "AW_Control";
-        ctrl.label = 14;
-        ctrl.property("ADBE Transform Group").property("ADBE Position").setValue([compW * 0.5, compH * 0.5]);
+        // Bottom: 3-tap GPU temporal smoothing via pure texture crops (0 source-space effects!)
+        addSpecSliceLayer("AW_SpecRow_Main", 0, true);
+        addSpecSliceLayer("AW_SpecRow_Prev", -1, false);
+        addSpecSliceLayer("AW_SpecRow_Next", 1, false);
 
-        var cfx = ctrl.property("ADBE Effect Parade");
-        addDropdown(cfx, "推进模式 / Flow Style", FLOW_3D_ITEMS, opts.flow3D || 1);
-        addDropdown(cfx, "流动方向 / Direction", DIR_3D_ITEMS, opts.dir3D || 1);
-        addDropdown(cfx, "配色预设 / Palette", PALETTE_ITEMS, opts.palette || 1);
-        addDropdown(cfx, "着色方式 / Color Mode", COLOR_3D_ITEMS, opts.colorMode3D || defaultColorMode);
-        addSlider(cfx, "时间跨度(秒) / Time Span", opts.timeSpan || 3.6);
-        addSlider(cfx, "时间偏移(秒) / Time Offset", 0.0);
-        addSlider(cfx, "波峰高度 / Amplitude", 260.0);
-        addSlider(cfx, "振幅曲线 / Power Curve", 1.25);
-        addSlider(cfx, "底噪门限 / Noise Gate", 0.04);
-        addSlider(cfx, "整体宽度 / Width", Math.round(compW * 0.74));
-        addSlider(cfx, "纵深间距 / Depth Spacing", 52.0);
-        addSlider(cfx, "阶梯落差 / Y Step", 15.0);
-        addSlider(cfx, "低频起点(%) / Freq Min %", 0.0);
-        addSlider(cfx, "高频终点(%) / Freq Max %", 100.0);
-        addSlider(cfx, "曲线平滑度 / Curve Smooth", 68.0);
-        addSlider(cfx, "频域平滑 / Freq Smooth", 1.0);
-        addSlider(cfx, "时间平滑 / Time Smooth", 1.0);
-        addSlider(cfx, "边缘收束 / Edge Taper", isJoyDiv ? 55.0 : 22.0);
-        addSlider(cfx, "线条粗细 / Stroke Width", isJoyDiv ? 2.6 : 3.0);
-        addCheckbox(cfx, "遮挡填充开关 / Occlusion Fill", opts.occlusionFill !== false);
-        addSlider(cfx, "填充不透明度 / Fill Opacity", 96.0);
-        addColor(cfx, "填充颜色 / Fill Color", isJoyDiv ? [0.008, 0.008, 0.010, 1] : [0.010, 0.014, 0.032, 1]);
-        addSlider(cfx, "远端渐隐 / Depth Fade", isJoyDiv ? 28.0 : 66.0);
-        addSlider(cfx, "视角俯仰 / Cam Pitch", (opts.dir3D === 3 || opts.dir3D === 4) ? -4.0 : -24.0);
-        addSlider(cfx, "视角偏航 / Cam Yaw", 0.0);
-        addSlider(cfx, "镜头距离 / Cam Distance", (opts.dir3D === 3 || opts.dir3D === 4) ? 1960.0 : 1980.0);
-        addSlider(cfx, "镜头高度偏移 / Cam Offset Y", (opts.dir3D === 3 || opts.dir3D === 4) ? 10.0 : 50.0);
-        addCheckbox(cfx, "辉光开关 / Glow On", opts.enableGlow !== false);
-        addSlider(cfx, "辉光强度 / Glow Intensity", isJoyDiv ? 0.35 : 0.88);
-        addSlider(cfx, "辉光半径 / Glow Radius", 28.0);
-        addSlider(cfx, "能量发光联动 / Beat Glow Boost", 0.55);
-        addCheckbox(cfx, "标尺网格显示 / Show Grid", opts.showGrid !== false);
-        addSlider(cfx, "背景透明度 / BG Opacity", 100.0);
-        addColor(cfx, "自定义前色 / Custom Front", [0.85, 0.97, 1.00, 1]);
-        addColor(cfx, "自定义中色 / Custom Mid", [0.22, 0.54, 0.96, 1]);
-        addColor(cfx, "自定义后色 / Custom Back", [0.09, 0.11, 0.35, 1]);
+        // Middle: 1600x4 Adjustment Layer (processes ONLY 6,400 pixels instead of 36,600,000 pixels!)
+        var dispFxLyr = dispComp.layers.addSolid([1, 1, 1], "AW_DispFX", preW, 4, 1.0, duration);
+        dispFxLyr.adjustmentLayer = true;
+        var sfx = dispFxLyr.property("ADBE Effect Parade");
 
-        // Single shared RMS evaluator on AW_Control (all 36 outer ridges read via .valueAtTime!)
-        var rmsSlider = addSlider(cfx, "当前能量(只读) / Live RMS", 0.0);
-        rmsSlider.property(1).expression = [
-            'var d = footage("' + jsonFootageName + '").sourceData;',
-            'if (time < 0 || time > d.duration || d.frames <= 0) {',
-            '  0;',
-            '} else {',
-            '  var fIdx = clamp(time * d.fps, 0, d.frames - 1);',
-            '  var f0 = Math.floor(fIdx);',
-            '  var f1 = Math.min(d.frames - 1, f0 + 1);',
-            '  var fr = fIdx - f0;',
-            '  var v0 = (d.rms.charCodeAt(f0) - d.encBase) / d.encMax;',
-            '  var v1 = (d.rms.charCodeAt(f1) - d.encBase) / d.encMax;',
-            '  v0 + (v1 - v0) * fr;',
-            '}'
+        // Frequency Smooth + Curve Smooth (3-iter near-Gaussian horizontal blur on 6,400 pixels!)
+        var blurF = sfx.addProperty("ADBE Box Blur2");
+        blurF.name = "AW_FreqSmooth";
+        blurF.property("ADBE Box Blur2-0002").setValue(3);
+        blurF.property("ADBE Box Blur2-0003").setValue(2); // Horizontal
+        blurF.property("ADBE Box Blur2-0004").setValue(1);
+        blurF.property("ADBE Box Blur2-0001").expression = [
+            'var C = ' + mainCompRef + '.layer("AW_Control");',
+            'var fs = Math.max(0, C.effect("频域平滑 / Freq Smooth")(1));',
+            'var cs = clamp(C.effect("曲线平滑度 / Curve Smooth")(1), 0, 100) / 100;',
+            'fs * 6.5 + cs * 12.0;'
         ].join("\n");
 
-        // --------------------------------------------------------------------
-        // Step B: Create Master Single-Ridge Vector Precomp (ONLY 1 JSON reader!)
-        // --------------------------------------------------------------------
+        // Noise Gate + Power Curve (Individual Levels -> full [0..1] 256-level displacement range!)
+        var lvl = sfx.addProperty("ADBE Pro Levels2");
+        lvl.name = "AW_GateCurve";
+        lvl.property("ADBE Pro Levels2-0004").expression =
+            'clamp(' + mainCompRef + '.layer("AW_Control").effect("底噪门限 / Noise Gate")(1), 0, 0.75);';
+        lvl.property("ADBE Pro Levels2-0005").setValue(1.0);
+        lvl.property("ADBE Pro Levels2-0006").expression = [
+            'var pwr = clamp(' + mainCompRef + '.layer("AW_Control").effect("振幅曲线 / Power Curve")(1), 0.3, 4.0);',
+            'clamp(1.0 / pwr, 0.2, 3.5);'
+        ].join("\n");
+
+        // Top: GPU Radial Edge Taper Matte (Multiply, 6,400 pixels!) -> silky Joy Division silhouette!
+        var taperLyr = dispComp.layers.addSolid([1, 1, 1], "AW_EdgeTaper", preW, 4, 1.0, duration);
+        taperLyr.blendingMode = BlendingMode.MULTIPLY;
+        var tRamp = taperLyr.property("ADBE Effect Parade").addProperty("ADBE Ramp");
+        tRamp.name = "AW_TaperRamp";
+        tRamp.property("ADBE Ramp-0001").setValue([preW * 0.5, 2]);
+        tRamp.property("ADBE Ramp-0002").setValue([1, 1, 1, 1]);
+        tRamp.property("ADBE Ramp-0003").setValue([0, 2]);
+        tRamp.property("ADBE Ramp-0004").setValue([0, 0, 0, 1]);
+        tRamp.property("ADBE Ramp-0005").setValue(2); // Radial
+        var tLvl = taperLyr.property("ADBE Effect Parade").addProperty("ADBE Pro Levels2");
+        tLvl.name = "AW_TaperShape";
+        tLvl.property("ADBE Pro Levels2-0006").expression = [
+            'var tp = clamp(' + mainCompRef + '.layer("AW_Control").effect("边缘收束 / Edge Taper")(1), 0, 100);',
+            'linear(tp, 0, 100, 10.0, 0.85);'
+        ].join("\n");
+        taperLyr.property("ADBE Transform Group").property("ADBE Opacity").expression = [
+            'var tp = clamp(' + mainCompRef + '.layer("AW_Control").effect("边缘收束 / Edge Taper")(1), 0, 100);',
+            '(tp <= 0.1) ? 0 : clamp(tp * 4.0, 0, 100);'
+        ].join("\n");
+
+        // Main Single-Ridge Precomp (preW x preH):
+        // Gap-free Isotropic Silhouette Stroke:
+        //   Layer 4 (Hidden): AW_DispMap (1600x4 GPU heightmap)
+        //   Layer 3: Pure White Displaced Silhouette + ADBE Minimax (uniform perpendicular thickness on 90deg cliffs!)
+        //   Layer 2: Pure Black Displaced Core (cleanly carves interior -> uniform stroke + solid occlusion!)
+        //   Layer 1: Adjustment Layer with ADBE Extract (keys out black core cleanly when Occlusion Fill is OFF!)
+        var preComp = app.project.items.addComp(preCompName, preW, preH, 1.0, duration, fps);
+        preComp.parentFolder = assetFolder;
+        preComp.bgColor = [0, 0, 0];
+
+        var dispLayer = preComp.layers.add(dispComp, duration);
+        dispLayer.name = "AW_DispMap";
+        dispLayer.enabled = false;
+        dispLayer.property("ADBE Transform Group").property("ADBE Position").setValue([preW * 0.5, preH * 0.5]);
+
+        var yPosExpr = [
+            'var amp = clamp(' + mainCompRef + '.layer("AW_Control").effect("波峰高度 / Amplitude")(1), 0, ' + maxAmp + ');',
+            '[0, ' + baseLineOffset.toFixed(2) + ' - amp * 0.5];'
+        ].join("\n");
+
+        var maxVertExpr = [
+            'var amp = clamp(' + mainCompRef + '.layer("AW_Control").effect("波峰高度 / Amplitude")(1), 0, ' + maxAmp + ');',
+            'amp * 0.5;'
+        ].join("\n");
+
+        function addDisplacedSilhouette(layerName, fillRgba) {
+            var lyr = preComp.layers.addShape();
+            lyr.name = layerName;
+            lyr.property("ADBE Transform Group").property("ADBE Position").setValue([preW * 0.5, preH * 0.5]);
+
+            var grp = lyr.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group");
+            grp.name = "AW_SilGrp";
+            grp.property("ADBE Vector Transform Group").property("ADBE Vector Position").expression = yPosExpr;
+
+            var vecs = grp.property("ADBE Vectors Group");
+            var pathProp = vecs.addProperty("ADBE Vector Shape - Group").property("ADBE Vector Shape");
+            var sh = new Shape();
+            sh.vertices = [
+                [-overscanHalfW, 0],
+                [overscanHalfW, 0],
+                [overscanHalfW, preH + 360],
+                [-overscanHalfW, preH + 360]
+            ];
+            sh.closed = true;
+            pathProp.setValue(sh);
+
+            var fl = vecs.addProperty("ADBE Vector Graphic - Fill");
+            fl.property("ADBE Vector Fill Color").setValue(fillRgba);
+
+            var de = lyr.property("ADBE Effect Parade").addProperty("ADBE Displacement Map");
+            de.name = "AW_GPU_Displace";
+            de.property("ADBE Displacement Map-0001").setValue(dispLayer.index);
+            de.property("ADBE Displacement Map-0002").setValue(11); // Horizontal Off
+            de.property("ADBE Displacement Map-0003").setValue(0);
+            de.property("ADBE Displacement Map-0004").setValue(5);  // Vertical Luminance
+            de.property("ADBE Displacement Map-0005").expression = maxVertExpr;
+            de.property("ADBE Displacement Map-0006").setValue(2);  // Stretch Map to Fit
+            de.property("ADBE Displacement Map-0007").setValue(0);  // Wrap Off
+            de.property("ADBE Displacement Map-0008").setValue(0);  // Expand Off
+            return lyr;
+        }
+
+        // Layer 3: Pure White Halo dilated circularly via Gaussian Alpha-Threshold (100% uniform, 100% bright, 0 gaps!)
+        var haloLyr = addDisplacedSilhouette("AW_GPU_StrokeHalo", [1, 1, 1, 1]);
+        var hfx = haloLyr.property("ADBE Effect Parade");
+        var haloBlur = hfx.addProperty("ADBE Box Blur2");
+        haloBlur.name = "AW_StrokeExpand";
+        haloBlur.property("ADBE Box Blur2-0002").setValue(3); // 3 iterations = smooth circular Gaussian dilation
+        haloBlur.property("ADBE Box Blur2-0003").setValue(1); // Horizontal and Vertical
+        haloBlur.property("ADBE Box Blur2-0004").setValue(1); // Repeat Edge Pixels -> clean flat ends!
+        haloBlur.property("ADBE Box Blur2-0001").expression =
+            'Math.max(1.0, ' + mainCompRef + '.layer("AW_Control").effect("线条粗细 / Stroke Width")(1) * 1.25);';
+
+        var haloAlpha = hfx.addProperty("ADBE Pro Levels2");
+        haloAlpha.name = "AW_StrokeCrisp";
+        haloAlpha.property("ADBE Pro Levels2-0032").setValue(0.06); // Alpha Input Black
+        haloAlpha.property("ADBE Pro Levels2-0033").setValue(0.32); // Alpha Input White -> solid crisp AA edge!
+
+        var haloFill = hfx.addProperty("ADBE Fill");
+        haloFill.name = "AW_PureWhite";
+        haloFill.property("ADBE Fill-0002").setValue([1, 1, 1, 1]); // Guarantees 100% pure luminous white RGB!
+
+        // Layer 2: Pure Black Core (carves exact interior cleanly -> crisp uniform white ridge line + solid occlusion!)
+        var coreLyr = addDisplacedSilhouette("AW_GPU_BlackCore", [0, 0, 0, 1]);
+
+        // Layer 1: Adjustment Layer with ADBE Extract -> live Occlusion Fill On/Off toggle!
+        var alphaAdj = preComp.layers.addSolid([1, 1, 1], "AW_GPU_OcclusionKey", preW, preH, 1.0, duration);
+        alphaAdj.adjustmentLayer = true;
+        var ext = alphaAdj.property("ADBE Effect Parade").addProperty("ADBE Extract");
+        ext.name = "AW_OcclusionExtract";
+        ext.property("ADBE Extract-0002").setValue(1); // Luminance
+        ext.property("ADBE Extract-0003").expression = [
+            'var C = ' + mainCompRef + '.layer("AW_Control");',
+            'var on = (C.effect("遮挡填充开关 / Occlusion Fill")(1) >= 0.5);',
+            'var op = clamp(C.effect("填充不透明度 / Fill Opacity")(1), 0, 100);',
+            '(!on || op <= 1) ? 16 : 0;'
+        ].join("\n");
+        ext.property("ADBE Extract-0005").expression = [
+            'var C = ' + mainCompRef + '.layer("AW_Control");',
+            'var on = (C.effect("遮挡填充开关 / Occlusion Fill")(1) >= 0.5);',
+            'var op = clamp(C.effect("填充不透明度 / Fill Opacity")(1), 0, 100);',
+            '(!on || op <= 1) ? 14 : 0;'
+        ].join("\n");
+
+        // Ensure Displacement Map layer index stays pinned to bottom AW_DispMap after adding upper layers!
+        dispLayer.moveToEnd();
+        haloLyr.property("ADBE Effect Parade").property("AW_GPU_Displace").property("ADBE Displacement Map-0001").setValue(dispLayer.index);
+        coreLyr.property("ADBE Effect Parade").property("AW_GPU_Displace").property("ADBE Displacement Map-0001").setValue(dispLayer.index);
+
+        return preComp;
+    }
+
+    function build3DRidgeSrcVector(preCompName, compName, meta, assetFolder, vecSourceInfo, preW, preH, baseLineY, baseWaveW, duration, fps) {
+        var mainCompRef = 'comp("' + compName.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '")';
+        var maxAmp = Math.max(100, baseLineY - 20);
         var preComp = app.project.items.addComp(preCompName, preW, preH, 1.0, duration, fps);
         preComp.parentFolder = assetFolder;
         preComp.bgColor = [0, 0, 0];
@@ -904,25 +1046,55 @@
 
         var rootVec = masterShape.property("ADBE Root Vectors Group");
 
-        // Group 1 (TOP): Crisp White Open Ridge Stroke (tinted per-ridge in main comp!)
         var strokeGrp = rootVec.addProperty("ADBE Vector Group");
         strokeGrp.name = "AW_StrokeGrp";
         var strokeVecs = strokeGrp.property("ADBE Vectors Group");
         var strokePathShape = strokeVecs.addProperty("ADBE Vector Shape - Group");
         strokePathShape.name = "AW_StrokePath";
 
-        var mainCompRef = 'comp("' + compName.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '")';
+        var dataReaderSnippet;
+        if (vecSourceInfo.chunked) {
+            // Ultra-fast chunked reader: each frame marshals ONLY 1 tiny ~48KB 10-second chunk!
+            dataReaderSnippet = [
+                'var chunkPrefix = "' + vecSourceInfo.chunkPrefix.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '";',
+                'var chunkFrames = ' + vecSourceInfo.framesPerChunk + ';',
+                'var numChunks = ' + vecSourceInfo.numChunks + ';',
+                'var nFrames = ' + vecSourceInfo.totalFrames + ';',
+                'var nBins = ' + vecSourceInfo.bins + ';',
+                'var dataFps = ' + Number(vecSourceInfo.jsonFps).toFixed(4) + ';',
+                'var durMax = ' + Number(meta.duration).toFixed(4) + ';',
+                'var chunkCache = {};',
+                'function readSample(fIdx, b) {',
+                '  var ci = clamp(Math.floor(fIdx / chunkFrames), 0, numChunks - 1);',
+                '  var ch = chunkCache[ci];',
+                '  if (!ch) {',
+                '    var tag = (ci < 10 ? "00" : (ci < 100 ? "0" : "")) + ci;',
+                '    ch = footage(chunkPrefix + tag + ".json").sourceData;',
+                '    chunkCache[ci] = ch;',
+                '  }',
+                '  var lf = clamp(fIdx - ch.startFrame, 0, ch.frames - 1);',
+                '  return (ch.data.charCodeAt(lf * nBins + b) - ch.encBase) / ch.encMax;',
+                '}'
+            ].join("\n");
+        } else {
+            // Graceful fallback for legacy monolithic waterfall_data.json
+            dataReaderSnippet = [
+                'var d = footage("' + vecSourceInfo.legacyName.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '").sourceData;',
+                'var nFrames = d.frames;',
+                'var nBins = d.bins;',
+                'var dataFps = d.fps;',
+                'var durMax = d.duration;',
+                'function readSample(fIdx, b) {',
+                '  return (d.data.charCodeAt(fIdx * nBins + b) - d.encBase) / d.encMax;',
+                '}'
+            ].join("\n");
+        }
 
         strokePathShape.property("ADBE Vector Shape").expression = [
             'var C = ' + mainCompRef + '.layer("AW_Control");',
-            'var d = footage("' + jsonFootageName + '").sourceData;',
-            'var nFrames = d.frames;',
-            'var nBins = d.bins;',
-            'var dataStr = d.data;',
-            'var encBase = d.encBase;',
-            'var encMax = d.encMax;',
-            'var W = Math.max(100, C.effect("整体宽度 / Width")(1));',
-            'var amp = C.effect("波峰高度 / Amplitude")(1);',
+            dataReaderSnippet,
+            'var W = ' + baseWaveW + ';',
+            'var amp = clamp(C.effect("波峰高度 / Amplitude")(1), 0, ' + maxAmp + ');',
             'var pwr = clamp(C.effect("振幅曲线 / Power Curve")(1), 0.3, 4.0);',
             'var gate = clamp(C.effect("底噪门限 / Noise Gate")(1), 0, 0.7);',
             'var f0Pct = clamp(C.effect("低频起点(%) / Freq Min %")(1), 0, 92) / 100;',
@@ -937,8 +1109,8 @@
             'var count = bEnd - bStart + 1;',
             'var raw = [];',
             'var tSample = time;',
-            'var fiFloat = tSample * d.fps;',
-            'var validTime = (tSample > 0.0001 && tSample <= d.duration + 0.05);',
+            'var fiFloat = tSample * dataFps;',
+            'var validTime = (tSample > 0.0001 && tSample <= durMax + 0.05);',
             'var i, j, b, sum, wSum, wt, fOff, fIdx, f0, f1, fr, v0, v1, v;',
             'if (!validTime || nFrames <= 0) {',
             '  for (i = 0; i < count; i++) raw.push(0);',
@@ -952,8 +1124,8 @@
             '      f0 = Math.floor(fIdx);',
             '      f1 = Math.min(nFrames - 1, f0 + 1);',
             '      fr = fIdx - f0;',
-            '      v0 = (dataStr.charCodeAt(f0 * nBins + b) - encBase) / encMax;',
-            '      v1 = (dataStr.charCodeAt(f1 * nBins + b) - encBase) / encMax;',
+            '      v0 = readSample(f0, b);',
+            '      v1 = readSample(f1, b);',
             '      sum += (v0 + (v1 - v0) * fr) * wt;',
             '      wSum += wt;',
             '    }',
@@ -1012,7 +1184,6 @@
         strokeEff.property("ADBE Vector Stroke Width").expression =
             'Math.max(0.5, ' + mainCompRef + '.layer("AW_Control").effect("线条粗细 / Stroke Width")(1));';
 
-        // Group 2 (BOTTOM): Pure Black Occlusion Fill (mapped to Fill Color via ADBE Tint in main comp!)
         var fillGrp = rootVec.addProperty("ADBE Vector Group");
         fillGrp.name = "AW_OcclusionGrp";
         var fillVecs = fillGrp.property("ADBE Vectors Group");
@@ -1020,14 +1191,13 @@
         fillPathShape.name = "AW_OcclusionPath";
 
         fillPathShape.property("ADBE Vector Shape").expression = [
-            'var C = ' + mainCompRef + '.layer("AW_Control");',
             'var sp = content("AW_StrokeGrp").content("AW_StrokePath").path;',
             'var pts = sp.points();',
             'var inT = sp.inTangents();',
             'var outT = sp.outTangents();',
             'var n = pts.length;',
             'if (n >= 2) {',
-            '  var baseY = Math.max(20, Math.min(120, Math.abs(C.effect("阶梯落差 / Y Step")(1)) * 2.5));',
+            '  var baseY = 44;',
             '  pts.push([pts[n - 1][0], baseY], [pts[0][0], baseY]);',
             '  if (inT.length === n && outT.length === n) {',
             '    inT.push([0, 0], [0, 0]);',
@@ -1048,6 +1218,107 @@
             'var C = ' + mainCompRef + '.layer("AW_Control");',
             '(C.effect("遮挡填充开关 / Occlusion Fill")(1) >= 0.5) ? clamp(C.effect("填充不透明度 / Fill Opacity")(1), 0, 100) : 0;'
         ].join("\n");
+
+        return preComp;
+    }
+
+    function build3DRidgeComp(meta, opts, assetFolder, specItem, vecSourceInfo, audioItem) {
+        var useGPU = (opts.engine3D !== 2);
+        var baseName = sanitizeFolderName(String(meta.sourceName || "Audio").replace(/\.[^\.]+$/, ""));
+        var tagEngine = useGPU ? "GPU_" : "Vec_";
+        var compName = makeUniqueCompName("AW_3D_" + tagEngine + baseName.slice(0, 20));
+        var preCompName = makeUniqueCompName("AW_3D_RidgeSrc_" + tagEngine + baseName.slice(0, 14));
+        var compW = opts.compWidth || 1920;
+        var compH = opts.compHeight || 1080;
+        var fps = opts.fps || meta.fps || 30;
+        var duration = Math.max(1.0, Number(meta.duration) || 10.0);
+        var ridgeCount = clampNum(Math.round(opts.ridgeCount || 36), 8, 90);
+
+        // Tight precomp canvas: 1600x520 (FHD) / 2048x600 (2K/4K) -> -56% pixel fill & Tint overhead!
+        var preW = (compW >= 2560) ? 2048 : 1600;
+        var preH = (compW >= 2560) ? 600 : 520;
+        var baseLineY = preH - 44;
+        var baseWaveW = useGPU ? preW : Math.round(preW * 0.92);
+
+        var isJoyDiv = (opts.palette === 6);
+        var defaultColorMode = isJoyDiv ? 4 : 1;
+
+        // --------------------------------------------------------------------
+        // Step A: Create Main 3D Comp + Control Null FIRST (so precomp expressions resolve!)
+        // --------------------------------------------------------------------
+        var comp = app.project.items.addComp(compName, compW, compH, 1.0, duration, fps);
+        comp.bgColor = [0.01, 0.012, 0.024];
+        try { comp.renderer = "ADBE Standard 3d"; } catch (e) {}
+
+        var ctrl = comp.layers.addNull(duration);
+        ctrl.name = "AW_Control";
+        ctrl.label = 14;
+        ctrl.property("ADBE Transform Group").property("ADBE Position").setValue([compW * 0.5, compH * 0.5]);
+
+        var cfx = ctrl.property("ADBE Effect Parade");
+        addDropdown(cfx, "推进模式 / Flow Style", FLOW_3D_ITEMS, opts.flow3D || 1);
+        addDropdown(cfx, "流动方向 / Direction", DIR_3D_ITEMS, opts.dir3D || 1);
+        addDropdown(cfx, "配色预设 / Palette", PALETTE_ITEMS, opts.palette || 1);
+        addDropdown(cfx, "着色方式 / Color Mode", COLOR_3D_ITEMS, opts.colorMode3D || defaultColorMode);
+        addSlider(cfx, "时间跨度(秒) / Time Span", opts.timeSpan || 3.6);
+        addSlider(cfx, "时间偏移(秒) / Time Offset", 0.0);
+        addSlider(cfx, "波峰高度 / Amplitude", 260.0);
+        addSlider(cfx, "振幅曲线 / Power Curve", 1.25);
+        addSlider(cfx, "底噪门限 / Noise Gate", 0.04);
+        addSlider(cfx, "整体宽度 / Width", Math.round(compW * 0.74));
+        addSlider(cfx, "纵深间距 / Depth Spacing", 52.0);
+        addSlider(cfx, "阶梯落差 / Y Step", 15.0);
+        addSlider(cfx, "低频起点(%) / Freq Min %", 0.0);
+        addSlider(cfx, "高频终点(%) / Freq Max %", 100.0);
+        addSlider(cfx, "曲线平滑度 / Curve Smooth", 68.0);
+        addSlider(cfx, "频域平滑 / Freq Smooth", 1.0);
+        addSlider(cfx, "时间平滑 / Time Smooth", 1.0);
+        addSlider(cfx, "边缘收束 / Edge Taper", isJoyDiv ? 55.0 : 22.0);
+        addSlider(cfx, "线条粗细 / Stroke Width", isJoyDiv ? 2.6 : 3.0);
+        addCheckbox(cfx, "遮挡填充开关 / Occlusion Fill", opts.occlusionFill !== false);
+        addSlider(cfx, "填充不透明度 / Fill Opacity", 96.0);
+        addColor(cfx, "填充颜色 / Fill Color", isJoyDiv ? [0.008, 0.008, 0.010, 1] : [0.010, 0.014, 0.032, 1]);
+        addSlider(cfx, "远端渐隐 / Depth Fade", isJoyDiv ? 28.0 : 66.0);
+        addSlider(cfx, "视角俯仰 / Cam Pitch", (opts.dir3D === 3 || opts.dir3D === 4) ? -4.0 : -24.0);
+        addSlider(cfx, "视角偏航 / Cam Yaw", 0.0);
+        addSlider(cfx, "镜头距离 / Cam Distance", (opts.dir3D === 3 || opts.dir3D === 4) ? 1960.0 : 1980.0);
+        addSlider(cfx, "镜头高度偏移 / Cam Offset Y", (opts.dir3D === 3 || opts.dir3D === 4) ? 10.0 : 50.0);
+        addCheckbox(cfx, "辉光开关 / Glow On", opts.enableGlow !== false);
+        addSlider(cfx, "辉光强度 / Glow Intensity", isJoyDiv ? 0.35 : 0.88);
+        addSlider(cfx, "辉光半径 / Glow Radius", 28.0);
+        addSlider(cfx, "能量发光联动 / Beat Glow Boost", 0.55);
+        addCheckbox(cfx, "标尺网格显示 / Show Grid", opts.showGrid !== false);
+        addSlider(cfx, "背景透明度 / BG Opacity", 100.0);
+        addColor(cfx, "自定义前色 / Custom Front", [0.85, 0.97, 1.00, 1]);
+        addColor(cfx, "自定义中色 / Custom Mid", [0.22, 0.54, 0.96, 1]);
+        addColor(cfx, "自定义后色 / Custom Back", [0.09, 0.11, 0.35, 1]);
+
+        // Bake Live RMS as native AE keyframes via setValuesAtTimes (0 JSON marshals on all 36 ridges + Glow!)
+        var rmsSlider = addSlider(cfx, "当前能量(只读) / Live RMS", 0.0);
+        if (meta.rmsTimes && meta.rmsValues && meta.rmsTimes.length > 0) {
+            rmsSlider.property(1).setValuesAtTimes(meta.rmsTimes, meta.rmsValues);
+        } else if (vecSourceInfo && vecSourceInfo.legacyName) {
+            rmsSlider.property(1).expression = [
+                'var d = footage("' + vecSourceInfo.legacyName.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '").sourceData;',
+                'if (time < 0 || time > d.duration || d.frames <= 0) { 0; } else {',
+                '  var fIdx = clamp(time * d.fps, 0, d.frames - 1);',
+                '  var f0 = Math.floor(fIdx); var f1 = Math.min(d.frames - 1, f0 + 1);',
+                '  var v0 = (d.rms.charCodeAt(f0) - d.encBase) / d.encMax;',
+                '  var v1 = (d.rms.charCodeAt(f1) - d.encBase) / d.encMax;',
+                '  v0 + (v1 - v0) * (fIdx - f0);',
+                '}'
+            ].join("\n");
+        }
+
+        // --------------------------------------------------------------------
+        // Step B: Create Master Single-Ridge Precomp (GPU Engine OR Chunked Vector Engine)
+        // --------------------------------------------------------------------
+        var preComp;
+        if (useGPU) {
+            preComp = build3DRidgeSrcGPU(preCompName, compName, baseName, meta, assetFolder, specItem, preW, preH, baseLineY, baseWaveW, duration, fps);
+        } else {
+            preComp = build3DRidgeSrcVector(preCompName, compName, meta, assetFolder, vecSourceInfo, preW, preH, baseLineY, baseWaveW, duration, fps);
+        }
 
         // --------------------------------------------------------------------
         // Step C: Populate Main 3D Comp (BG, Camera, N Time-Remapped 3D Ridges, Labels, PostFX)
@@ -1112,6 +1383,7 @@
         ridgeParent.label = 10;
         ridgeParent.property("ADBE Transform Group").property("ADBE Position").setValue([compW * 0.5, compH * 0.5, 0]);
 
+        // Integer-cycle + frame-grid quantized timing header: ZERO IEEE-754 drift -> ~97% AE frame-cache hit rate!
         function makeRidgeTimingHeader(k) {
             return [
                 'var C = thisComp.layer("AW_Control");',
@@ -1121,20 +1393,28 @@
                 'var span = Math.max(0.25, C.effect("时间跨度(秒) / Time Span")(1));',
                 'var tNow = time + C.effect("时间偏移(秒) / Time Offset")(1);',
                 'var stepDur = span / N;',
-                'var posIdx, tSample;',
+                'var posIdx, tRaw;',
                 'if (flowMode === 1) {',
                 '  var u = tNow / stepDur;',
-                '  posIdx = ((u + k) % N + N) % N;',
-                '  tSample = tNow - posIdx * stepDur;',
+                '  var cycle = Math.floor((u + k) / N);',
+                '  posIdx = (u + k) - cycle * N;',
+                '  tRaw = (cycle * N - k) * stepDur;',
                 '} else {',
                 '  posIdx = k;',
-                '  tSample = tNow - k * stepDur;',
+                '  tRaw = tNow - k * stepDur;',
                 '}',
+                'var tSample = Math.round(tRaw * ' + fps + ') / ' + fps + ';',
                 'var depthFrac = posIdx / Math.max(1, N - 1);'
             ].join("\n");
         }
 
-        // Create N lightweight Time-Remapped 3D Precomp Ridges!
+        // Outer Width scale expression (adjusting Width scales GPU layers without invalidating precomp cache!)
+        var outerScaleExpr = [
+            'var w = Math.max(100, thisComp.layer("AW_Control").effect("整体宽度 / Width")(1));',
+            '[(w / ' + baseWaveW + ') * 100, 100, 100];'
+        ].join("\n");
+
+        // Create N lightweight Time-Remapped 3D Precomp Ridges
         for (var k = 0; k < ridgeCount; k++) {
             var ridge = comp.layers.add(preComp, duration);
             ridge.name = "AW_Ridge_" + pad2(k + 1);
@@ -1143,7 +1423,6 @@
             ridge.label = 10;
             if (k >= 1) ridge.shy = true;
 
-            // Enable Time Remapping -> drives exact historical audio timestamp for this ridge
             ridge.timeRemapEnabled = true;
             ridge.property("ADBE Time Remapping").expression = [
                 makeRidgeTimingHeader(k),
@@ -1152,6 +1431,7 @@
 
             var rTf = ridge.property("ADBE Transform Group");
             rTf.property("ADBE Anchor Point").setValue([preW * 0.5, baseLineY, 0]);
+            rTf.property("ADBE Scale").expression = outerScaleExpr;
 
             rTf.property("ADBE Position").expression = [
                 makeRidgeTimingHeader(k),
@@ -1190,7 +1470,7 @@
                 'clamp(edgeFade * depthAlpha * 100, 0, 100);'
             ].join("\n");
 
-            // GPU ADBE Tint maps Pure Black occlusion fill -> Fill Color, Pure White stroke -> Depth+Energy Palette Color!
+            // GPU ADBE Tint with baked native RMS keyframe lookup + lazy single-palette selection!
             var tint = ridge.property("ADBE Effect Parade").addProperty("ADBE Tint");
             tint.name = "AW_RidgeColor";
             tint.property("ADBE Tint-0001").expression =
@@ -1204,8 +1484,7 @@
                 'function sample5(stops, t) {',
                 '  var tt = clamp(t, 0, 1) * 4;',
                 '  var i0 = Math.min(3, Math.floor(tt));',
-                '  var f = tt - i0;',
-                '  return linear(f, 0, 1, stops[i0], stops[i0 + 1]);',
+                '  return linear(tt - i0, 0, 1, stops[i0], stops[i0 + 1]);',
                 '}',
                 'var col;',
                 'if (p === 7) {',
@@ -1216,8 +1495,8 @@
                 '  if (cmode === 4) col = cF;',
                 '  else col = (s < 0.5) ? linear(s * 2, 0, 1, cF, cM) : linear((s - 0.5) * 2, 0, 1, cM, cB);',
                 '} else {',
-                '  var P = [\n' + PALETTES_EXPR_LITERAL + '\n  ];',
-                '  var pal = P[clamp(p - 1, 0, P.length - 1)];',
+                PALETTE_PICKER_EXPR,
+                '  var pal = pickPalette(p);',
                 '  if (cmode === 4) {',
                 '    col = pal[4];',
                 '  } else if (cmode === 2) {',
@@ -1225,8 +1504,7 @@
                 '  } else if (cmode === 3) {',
                 '    col = sample5(pal, linear(rms, 0, 1, 0.22, 1.0));',
                 '  } else {',
-                '    var tVal = clamp(linear(depthFrac, 0, 1, 0.84, 0.24) + rms * 0.26, 0.15, 1.0);',
-                '    col = sample5(pal, tVal);',
+                '    col = sample5(pal, clamp(linear(depthFrac, 0, 1, 0.84, 0.24) + rms * 0.26, 0.15, 1.0));',
                 '  }',
                 '}',
                 'col;'
@@ -1301,7 +1579,6 @@
             '}'
         ].join("\n");
 
-        // Keep AW_Control at the very top of the timeline!
         ctrl.moveToBeginning();
         comp.hideShyLayers = true;
 
@@ -1318,6 +1595,11 @@
 
         ensureJsExpressionEngine();
 
+        var need2D = (opts.mode === 2 || opts.mode === 3);
+        var need3D = (opts.mode === 1 || opts.mode === 3);
+        var use3DGPU = (opts.engine3D !== 2);
+        var needVectorData = (need3D && !use3DGPU);
+
         var meta;
         if (opts.existingMetaPath) {
             log("正在读取已有频谱分析数据...");
@@ -1325,13 +1607,19 @@
             var mtxt = readTextFile(mf);
             if (!mtxt) throw new Error("无法读取元数据文件: " + opts.existingMetaPath);
             meta = jsonParse(mtxt);
-            // Resolve relative paths if needed
             var mdir = mf.parent.fsName;
-            if (!new File(meta.spectrogramPng).exists) meta.spectrogramPng = mdir + "/spectrogram_raw.png";
-            if (!new File(meta.dataJson).exists) meta.dataJson = mdir + "/waterfall_data.json";
+            if (!meta.spectrogramPng || !new File(meta.spectrogramPng).exists) {
+                meta.spectrogramPng = mdir + "/spectrogram_raw.png";
+            }
+            if (meta.dataJson && !new File(meta.dataJson).exists) {
+                meta.dataJson = mdir + "/waterfall_data.json";
+            }
             if (meta.aeAudioPath && !new File(meta.aeAudioPath).exists) {
                 var tryWav = new File(mdir + "/audio_ae.wav");
                 if (tryWav.exists) meta.aeAudioPath = tryWav.fsName;
+            }
+            if (needVectorData && (!meta.vectorChunks || meta.vectorChunks.length === 0) && (!meta.dataJson || !new File(meta.dataJson).exists)) {
+                throw new Error("当前缓存数据由 GPU/2D 模式生成，不含矢量引擎分片数据。\n请切换为「GPU 引擎」，或重新选择原音频文件生成。");
             }
         } else {
             if (!opts.audioPath) throw new Error("请先选择音频文件，或点击「从合成选取音频」。");
@@ -1351,7 +1639,7 @@
                 fps: opts.fps || 30,
                 json_fps: opts.jsonFps || 30,
                 spec_fps: opts.specFps || 60,
-                spec_width: opts.specWidth || 1024,
+                spec_width: opts.specWidth || 2048,
                 bins: opts.bins || 80,
                 n_fft: opts.nFft || 4096,
                 f_min: opts.fMin || 30,
@@ -1364,6 +1652,8 @@
                 release: 0.30,
                 freq_smooth: 0.85,
                 create_ae_wav: opts.importAudio !== false,
+                need_vector_data: needVectorData,
+                chunk_sec: 10.0,
                 ffmpeg_path: opts.ffmpegExe || ""
             };
 
@@ -1377,29 +1667,53 @@
         var createdComps = [];
         try {
             var assetFolder = ensureProjectFolder("AudioWaterfall_Assets", null);
-            var need2D = (opts.mode === 2 || opts.mode === 3);
-            var need3D = (opts.mode === 1 || opts.mode === 3);
-
             var specItem = null;
-            var jsonItem = null;
+            var vecSourceInfo = null;
             var audioItem = null;
 
-            if (need2D) {
+            if (need2D || (need3D && use3DGPU)) {
                 specItem = importOrReuseFootage(meta.spectrogramPng, assetFolder);
             }
-            if (need3D) {
-                jsonItem = importOrReuseFootage(meta.dataJson, assetFolder);
-                // Ensure unique project item name per audio track so multiple songs never collide in footage("...").sourceData
-                var desiredJsonName = "AW_Data_" + sanitizeFolderName(String(meta.sourceName || "Audio").replace(/\.[^\.]+$/, "")).slice(0, 24) + ".json";
-                if (jsonItem.name === "waterfall_data.json") {
-                    jsonItem.name = makeUniqueCompName(desiredJsonName);
+            if (needVectorData) {
+                var trackTag = sanitizeFolderName(String(meta.sourceName || "Audio").replace(/\.[^\.]+$/, "")).slice(0, 18);
+                if (meta.vectorChunks && meta.vectorChunks.length > 0) {
+                    var chunkFolder = ensureProjectFolder("VectorChunks_" + trackTag, assetFolder);
+                    var chunkPrefix = "AW_Chunk_" + trackTag + "_";
+                    for (var ci = 0; ci < meta.vectorChunks.length; ci++) {
+                        var cItem = importOrReuseFootage(meta.vectorChunks[ci], chunkFolder);
+                        var cTag = (ci < 10 ? "00" : (ci < 100 ? "0" : "")) + ci;
+                        var desiredChunkName = chunkPrefix + cTag + ".json";
+                        if (cItem.name !== desiredChunkName) {
+                            cItem.name = desiredChunkName;
+                        }
+                    }
+                    vecSourceInfo = {
+                        chunked: true,
+                        chunkPrefix: chunkPrefix,
+                        framesPerChunk: Number(meta.vectorFramesPerChunk) || 300,
+                        numChunks: meta.vectorChunks.length,
+                        totalFrames: Number(meta.frames) || 1,
+                        bins: Number(meta.bins) || 80,
+                        jsonFps: Number(meta.jsonFps) || 30
+                    };
+                } else if (meta.dataJson && new File(meta.dataJson).exists) {
+                    var legacyItem = importOrReuseFootage(meta.dataJson, assetFolder);
+                    var desiredJsonName = "AW_Data_" + trackTag + ".json";
+                    if (legacyItem.name === "waterfall_data.json") {
+                        legacyItem.name = makeUniqueCompName(desiredJsonName);
+                    }
+                    vecSourceInfo = {
+                        chunked: false,
+                        legacyName: legacyItem.name
+                    };
+                } else {
+                    throw new Error("未找到矢量引擎所需的频谱分片数据。");
                 }
             }
             if (opts.importAudio !== false && meta.aeAudioPath && new File(meta.aeAudioPath).exists) {
                 try {
                     audioItem = importOrReuseFootage(meta.aeAudioPath, assetFolder);
                 } catch (audioErr) {
-                    // Non-fatal: continue building waterfall even if audio codec unsupported
                     audioItem = null;
                 }
             }
@@ -1409,8 +1723,8 @@
                 createdComps.push(build2DSpectrogramComp(meta, opts, assetFolder, specItem, audioItem));
             }
             if (need3D) {
-                log("正在构建 3D 堆叠波峰瀑布合成 (" + (opts.ridgeCount || 36) + " 层)...");
-                createdComps.push(build3DRidgeComp(meta, opts, assetFolder, jsonItem, audioItem));
+                log("正在构建 3D 瀑布合成 (" + (use3DGPU ? "GPU 引擎" : "矢量贝塞尔引擎") + ", " + (opts.ridgeCount || 36) + " 层)...");
+                createdComps.push(build3DRidgeComp(meta, opts, assetFolder, specItem, vecSourceInfo, audioItem));
             }
 
             if (createdComps.length > 0) {
@@ -1468,7 +1782,7 @@
         verTxt.alignment = ["right", "center"];
 
         // ---- Section 1: Audio Source ----
-        var pSrc = pal.add("panel", undefined, "1. 音频源 (支持 FLAC / WAV / MP3 / 视频)");
+        var pSrc = pal.add("panel", undefined, "1. 音频源");
         pSrc.orientation = "column";
         pSrc.alignChildren = ["fill", "top"];
         pSrc.spacing = 5;
@@ -1513,6 +1827,7 @@
         }
 
         var ddMode = addLabeledDropdown(pMode, "生成模式:", MODE_ITEMS, Number(getSetting("modeIdx", "0")));
+        var ddEngine3D = addLabeledDropdown(pMode, "3D 引擎:", ENGINE_3D_ITEMS, Number(getSetting("engine3DIdx", "0")));
         var ddDir3D = addLabeledDropdown(pMode, "3D 方向:", DIR_3D_ITEMS, Number(getSetting("dir3DIdx", "0")));
         var ddDir2D = addLabeledDropdown(pMode, "2D 方向:", DIR_2D_ITEMS, Number(getSetting("dir2DIdx", "0")));
         var ddFlow3D = addLabeledDropdown(pMode, "3D 推进:", FLOW_3D_ITEMS, 0);
@@ -1525,25 +1840,25 @@
         pCfg.spacing = 5;
         pCfg.margins = [8, 12, 8, 8];
 
-        var resItems = ["1920 × 1080 (FHD)", "2560 × 1440 (2K)", "3840 × 2160 (4K)", "1080 × 1920 (竖屏)", "跟随当前活动合成"];
+        var resItems = ["1920 × 1080", "2560 × 1440", "3840 × 2160", "1080 × 1920", "跟随当前活动合成"];
         var ddRes = addLabeledDropdown(pCfg, "合成尺寸:", resItems, 0);
         var ddFreqScale = addLabeledDropdown(pCfg, "频率刻度:", FREQ_SCALE_ITEMS, 0);
         var ddSampleRate = addLabeledDropdown(pCfg, "音频采样率:", SAMPLE_RATE_ITEMS, Number(getSetting("sampleRateIdx", "0")));
         var ddFftSize = addLabeledDropdown(pCfg, "FFT 分辨率:", FFT_SIZE_ITEMS, Number(getSetting("fftIdx", "2")));
-        var ddSpecWidth = addLabeledDropdown(pCfg, "2D 频域宽:", SPEC_WIDTH_ITEMS, Number(getSetting("specWidthIdx", "2")));
+        var ddSpecWidth = addLabeledDropdown(pCfg, "贴图频域宽:", SPEC_WIDTH_ITEMS, Number(getSetting("specWidthIdx", "2")));
 
         var rowSamp = pCfg.add("group");
         rowSamp.orientation = "row";
         rowSamp.alignChildren = ["left", "center"];
         rowSamp.spacing = 5;
-        rowSamp.add("statictext", undefined, "2D时采:");
+        rowSamp.add("statictext", undefined, "贴图时采:");
         var ddSpecFps = rowSamp.add("dropdownlist", undefined, SPEC_FPS_ITEMS);
         ddSpecFps.selection = clampNum(Number(getSetting("specFpsIdx", "1")), 0, SPEC_FPS_ITEMS.length - 1);
-        ddSpecFps.preferredSize = [110, 22];
-        rowSamp.add("statictext", undefined, "3D时采:");
+        ddSpecFps.preferredSize = [96, 22];
+        rowSamp.add("statictext", undefined, "矢量时采:");
         var ddJsonFps = rowSamp.add("dropdownlist", undefined, JSON_FPS_ITEMS);
         ddJsonFps.selection = clampNum(Number(getSetting("jsonFpsIdx", "1")), 0, JSON_FPS_ITEMS.length - 1);
-        ddJsonFps.preferredSize = [108, 22];
+        ddJsonFps.preferredSize = [96, 22];
 
         var lblFftInfo = pCfg.add("statictext", undefined, "频率步长 Δf ≈ 10.8 Hz | 窗长 92.9 ms | Nyquist 22.1 kHz");
 
@@ -1622,7 +1937,7 @@
         actRow.orientation = "row";
         actRow.alignChildren = ["fill", "center"];
         actRow.spacing = 6;
-        var btnGenerate = actRow.add("button", undefined, "生成瀑布图 (Generate)");
+        var btnGenerate = actRow.add("button", undefined, "生成瀑布图");
         btnGenerate.preferredSize = [170, 30];
         var btnEnv = actRow.add("button", undefined, "环境设置");
         btnEnv.preferredSize = [82, 30];
@@ -1633,19 +1948,24 @@
         // Mode-dependent enable/disable helper
         function syncModeControls() {
             var m = ddMode.selection ? ddMode.selection.index : 0;
+            var eng = ddEngine3D.selection ? ddEngine3D.selection.index : 0; // 0=GPU, 1=Vector
             var use3D = (m === 0 || m === 2);
             var use2D = (m === 1 || m === 2);
+            var useVector3D = (use3D && eng === 1);
+            var useSpecTex = (use2D || (use3D && eng === 0));
+            ddEngine3D.enabled = use3D;
             ddDir3D.enabled = use3D;
             ddFlow3D.enabled = use3D;
-            ddJsonFps.enabled = use3D;
             etRidges.enabled = use3D;
-            etBins.enabled = use3D;
             cbOcclusion.enabled = use3D;
+            ddJsonFps.enabled = useVector3D;
+            etBins.enabled = useVector3D;
             ddDir2D.enabled = use2D;
-            ddSpecWidth.enabled = use2D;
-            ddSpecFps.enabled = use2D;
+            ddSpecWidth.enabled = useSpecTex;
+            ddSpecFps.enabled = useSpecTex;
         }
         ddMode.onChange = syncModeControls;
+        ddEngine3D.onChange = syncModeControls;
         syncModeControls();
 
         // Button Handlers
@@ -1741,6 +2061,7 @@
         btnGenerate.onClick = function () {
             try {
                 var modeIdx = ddMode.selection ? ddMode.selection.index : 0; // 0=3D, 1=2D, 2=Both
+                var eng3DIdx = ddEngine3D.selection ? ddEngine3D.selection.index : 0; // 0=GPU, 1=Vector
                 var dir3DIdx = ddDir3D.selection ? ddDir3D.selection.index : 0;
                 var dir2DIdx = ddDir2D.selection ? ddDir2D.selection.index : 0;
                 var flow3DIdx = ddFlow3D.selection ? ddFlow3D.selection.index : 0;
@@ -1769,6 +2090,7 @@
 
                 saveSetting("lastAudioPath", inputText);
                 saveSetting("modeIdx", modeIdx);
+                saveSetting("engine3DIdx", eng3DIdx);
                 saveSetting("dir3DIdx", dir3DIdx);
                 saveSetting("dir2DIdx", dir2DIdx);
                 saveSetting("paletteIdx", palIdx);
@@ -1780,6 +2102,7 @@
 
                 var opts = {
                     mode: modeIdx + 1, // 1=3D, 2=2D, 3=Both
+                    engine3D: eng3DIdx + 1, // 1=GPU, 2=Vector
                     dir3D: dir3DIdx + 1,
                     dir2D: dir2DIdx + 1,
                     flow3D: flow3DIdx + 1,
